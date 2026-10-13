@@ -1,0 +1,178 @@
+:root {
+  color-scheme: dark;
+  font-family: system-ui, sans-serif;
+  background: #0d1511;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#app {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+}
+
+#app {
+  position: relative;
+}
+
+body {
+  overflow: hidden;
+}
+
+#app canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  cursor: crosshair;
+  outline: none;
+}
+
+noscript {
+  display: block;
+  padding: 1rem;
+}
+
+.hud {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  color: #fff4cf;
+  text-shadow: 0 2px 3px #20160f;
+}
+
+.hud__score {
+  position: absolute;
+  top: 1.25rem;
+  left: 1.25rem;
+  padding: 0.65rem 0.9rem;
+  border: 2px solid #8d633b;
+  border-radius: 0.35rem;
+  background: rgb(66 39 23 / 88%);
+  font-weight: 700;
+}
+
+.hud__score strong {
+  margin-left: 0.55rem;
+  color: #ffd36d;
+  font-size: 1.35rem;
+}
+
+.hud__round {
+  position: absolute;
+  top: 1.25rem;
+  left: 50%;
+  translate: -50% 0;
+  padding: 0.65rem 0.9rem;
+  border: 2px solid #8d633b;
+  border-radius: 0.35rem;
+  background: rgb(66 39 23 / 88%);
+  font-weight: 700;
+}
+
+.hud__round strong {
+  margin-left: 0.55rem;
+  color: #ffd36d;
+  font-size: 1.35rem;
+}
+
+.hud__crosshair {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  translate: -50% -50%;
+  font-size: 1.6rem;
+  line-height: 1;
+}
+
+.hud__overlay {
+  position: absolute;
+  z-index: 10;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+  background: rgb(18 13 10 / 58%);
+  pointer-events: auto;
+}
+
+.hud__overlay--hidden {
+  display: none;
+}
+
+.hud__panel {
+  position: relative;
+  width: min(34rem, 100%);
+  padding: 5rem 2rem 2.5rem;
+  background: url("../images/cartel.png") center / 100% 150% no-repeat;
+  filter: drop-shadow(0 1rem 1rem rgb(0 0 0 / 38%));
+  color: #2b160d;
+  font-family: "Palatino Linotype", "Book Antiqua", Palatino, Georgia, serif;
+  text-align: center;
+  text-shadow: 0 1px 0 rgb(255 231 170 / 75%);
+}
+
+.hud__title {
+  margin: 0;
+  color: #541b0b;
+  font-size: clamp(1.8rem, 5vw, 2.7rem);
+  letter-spacing: 0.04em;
+}
+
+.hud__message {
+  margin: 0.8rem 0 1.25rem;
+  font-size: 1.1rem;
+  font-weight: 700;
+}
+
+.hud__instructions {
+  width: fit-content;
+  margin: 0 auto 1.5rem;
+  padding-left: 1.4rem;
+  text-align: left;
+  line-height: 1.7;
+}
+
+.hud__button {
+  padding: 0.75rem 1.25rem;
+  border: 2px solid #ffd36d;
+  border-radius: 0.4rem;
+  background: #9e3f32;
+  color: #fff4cf;
+  font: inherit;
+  font-weight: 900;
+  text-shadow: 0 2px 3px #20160f;
+  cursor: pointer;
+}
+
+.hud__button:hover,
+.hud__button:focus-visible {
+  background: #bd5140;
+  outline: 3px solid rgb(255 211 109 / 45%);
+  outline-offset: 3px;
+}
+
+@media (max-width: 640px) {
+  .hud__panel {
+    padding: 5.25rem 1.3rem 2rem;
+  }
+
+  .hud__title {
+    font-size: 1.8rem;
+  }
+
+  .hud__message {
+    margin-bottom: 0.8rem;
+    font-size: 0.9rem;
+  }
+
+  .hud__instructions {
+    margin-bottom: 0.8rem;
+    font-size: 0.8rem;
+    line-height: 1.4;
+  }
+}
