@@ -7,6 +7,7 @@ export class Weapon extends THREE.Group {
     this.name = "CrossbowWeapon";
     this.minimumShotStrength = options.minimumShotStrength ?? 24;
     this.maximumShotStrength = options.maximumShotStrength ?? 44;
+    this.aimDistance = options.aimDistance ?? 40;
     this.chargeTime = options.chargeTime ?? 1.5;
     this.strength = 0;
     this.fireCooldown = options.fireCooldown ?? 0.35;
@@ -61,6 +62,12 @@ export class Weapon extends THREE.Group {
     rail.name = "CrossbowRail";
     rail.position.set(0, 0.08, -0.34);
     this.add(rail);
+
+    // Punto desde el que sale la flecha, situado sobre la guía de la ballesta.
+    this.shotOrigin = new THREE.Object3D();
+    this.shotOrigin.name = "CrossbowShotOrigin";
+    this.shotOrigin.position.set(0, 0.1, -0.55);
+    this.add(this.shotOrigin);
 
     this.createString();
 
@@ -189,10 +196,14 @@ export class Weapon extends THREE.Group {
     this.cooldownRemaining = this.fireCooldown;
 
     const position = new THREE.Vector3();
+    const aimPoint = new THREE.Vector3();
     const direction = new THREE.Vector3();
-    camera.getWorldPosition(position);
+    this.updateWorldMatrix(true, false);
+    this.shotOrigin.getWorldPosition(position);
+    camera.getWorldPosition(aimPoint);
     camera.getWorldDirection(direction);
-    position.addScaledVector(direction, 1.1);
+    aimPoint.addScaledVector(direction, this.aimDistance);
+    direction.subVectors(aimPoint, position).normalize();
 
     //devuelve valores del disparo de posicion direccion y velocidad
     return {

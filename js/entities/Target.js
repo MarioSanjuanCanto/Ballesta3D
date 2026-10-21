@@ -1,6 +1,8 @@
 import * as THREE from "three";
 
 const RING_RADII = [1, 0.8, 0.59, 0.38, 0.18]; //tamaño de los círculos de la diana
+const HIT_EFFECT_DURATION = 0.7;
+const HIT_BLINK_INTERVAL = 0.09;
 
 export class Target extends THREE.Group {
   constructor(options = {}) {
@@ -16,6 +18,10 @@ export class Target extends THREE.Group {
     this.scale.setScalar(options.size ?? 1);
     this.userData.points = options.points ?? 100;
     this.userData.isMoving = this.isMoving;
+    this.isHit = false;
+    this.hitEffectTime = 0;
+    this.hitMeshes = [];
+    this.stuckProjectile = null;
 
     //crear el objeto de ladiana
     this.createDisc(options.materials.target);
@@ -26,6 +32,7 @@ export class Target extends THREE.Group {
       if (node.isMesh) {
         node.castShadow = true;
         node.receiveShadow = !node.name.includes("Banner");
+        this.hitMeshes.push(node);
       }
     });
   }
@@ -102,17 +109,51 @@ export class Target extends THREE.Group {
   }
 
   update(deltaTime) {
+    if (this.isHit) {
+      this.hitEffectTime += deltaTime;
+      const isVisible =
+        Math.floor(this.hitEffectTime / HIT_BLINK_INTERVAL) % 2 === 0;
+      this.hitMeshes.forEach((mesh) => {
+        mesh.visible = isVisible;
+      });
+      return this.hitEffectTime >= HIT_EFFECT_DURATION;
+    }
+
     if (!this.isMoving) {
-      return;
+      return false;
     }
 
     //movimiento senoidal en el eje x
     this.movementTime += deltaTime * this.movementSpeed;
     this.position.x =
       this.startX + Math.sin(this.movementTime) * this.movementRange;
+    return false;
+  }
+
+  //Mantiene la flecha en el punto de impacto mientras parpadea la diana.
+  startHit(projectile) {
+    if (this.isHit) {
+      return false;
+    }
+
+    this.isHit = true;
+    this.userData.isHit = true;
+    this.hitEffectTime = 0;
+    this.stuckProjectile = projectile;
+    return true;
   }
 
   dispose() {
+    this.hitMeshes.forEach((mesh) => {
+      mesh.visible = true;
+    });
+
+    if (this.stuckProjectile) {
+      this.remove(this.stuckProjectile);
+      this.stuckProjectile.dispose();
+      this.stuckProjectile = null;
+    }
+
     this.traverse((node) => node.geometry?.dispose());
   }
 }

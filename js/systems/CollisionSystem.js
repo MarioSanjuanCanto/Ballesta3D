@@ -99,12 +99,24 @@ export class CollisionSystem {
       projectile,
       body,
       age: 0,
+      incomingDirection: direction.clone().normalize(),
     });
   }
 
   //core del sistema de físicas que actualiza todo y comprueba colisiones
   update(deltaTime) {
     this.syncMovingTargets();
+
+    // Guardar la dirección anterior al impacto. La respuesta de la física
+    // puede invertir la velocidad al resolver la colisión con la diana.
+    this.projectiles.forEach((entry) => {
+      const velocity = entry.body.getLinearVelocity();
+      this.velocity.set(velocity.x, velocity.y, velocity.z);
+      if (this.velocity.lengthSq() > Number.EPSILON) {
+        entry.incomingDirection.copy(this.velocity).normalize();
+      }
+    });
+
     this.world.step(Math.max(0.001, Math.min(deltaTime, 1 / 30)));
 
     for (const entry of [...this.projectiles]) {
@@ -117,7 +129,7 @@ export class CollisionSystem {
 
       const targetHit = this.findHitTarget(entry.body);
       if (targetHit) {
-        this.removeProjectile(entry);
+        this.stickProjectile(entry, targetHit);
         this.onTargetHit(entry.projectile, targetHit);
         continue;
       }
@@ -233,6 +245,17 @@ export class CollisionSystem {
     }
 
     return false;
+  }
+
+  //Elimina las físicas y deja el mesh de la flecha clavado en la diana.
+  stickProjectile(entry, target) {
+    this.world.removeRigidBody(entry.body);
+    this.projectiles.splice(this.projectiles.indexOf(entry), 1);
+
+    entry.projectile.alignWithDirection(entry.incomingDirection);
+    entry.projectile.updateWorldMatrix(true, false);
+    target.updateWorldMatrix(true, false);
+    target.attach(entry.projectile);
   }
 
   //borrar el cuepro físico y mesh de la flecha (para cuando colisione con el escenario)

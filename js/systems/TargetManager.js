@@ -114,7 +114,21 @@ export class TargetManager extends THREE.Group {
 
   //actualiza las dianas activas
   update(deltaTime) {
-    this.targets.forEach((target) => target.update(deltaTime));
+    [...this.targets].forEach((target) => {
+      if (target.update(deltaTime)) {
+        this.removeTarget(target);
+      }
+    });
+  }
+
+  //Desactiva la colisión y comienza el efecto visual del impacto.
+  hitTarget(target, projectile) {
+    if (!this.targets.includes(target) || !target.startHit(projectile)) {
+      return false;
+    }
+
+    this.collisionSystem.unregisterTarget(target);
+    return true;
   }
 
   //lo borra cuando recibe impacto

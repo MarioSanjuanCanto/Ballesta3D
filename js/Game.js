@@ -107,11 +107,14 @@ export class Game {
 
     this.collisionSystem = new CollisionSystem(this.projectileGroup, {
       projectileLifetime: GAME_CONFIG.weapon.projectileLifetime,
-      onTargetHit: (_projectile, target) => {
+      onTargetHit: (projectile, target) => {
+        if (!this.targetManager.hitTarget(target, projectile)) {
+          return;
+        }
+
         this.audioManager.playTargetHit();
         const points = target.userData.points;
         this.gameState.addScore(points);
-        this.targetManager.removeTarget(target);
       },
     });
     this.collisionSystem.registerStaticWalls(
