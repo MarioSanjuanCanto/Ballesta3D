@@ -1,0 +1,13 @@
+
+Buenos días,
+
+Soy Mario Sanjuan Cantó, y redacto este correo para comunicarle mi idea para el Trabajo
+personal de la asignatura, la idea consiste en un juego de simulador de tiro con arco/ballesta
+en 3D. El personaje principal estará en una cabina de madera por la que se podrá mover
+y apuntar por la ventana a un conjunto de dianas que pueden estar estáticas o en movimiento,
+ al golpear la s dianas se le darán puntos al jugador. Las partidas pueden ser por tiempo 
+o puntuación.
+
+Un cordial saludo,
+Mario
+ 

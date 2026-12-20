@@ -2,6 +2,24 @@ import * as THREE from "three";
 
 import { Target } from "../entities/Target.js";
 
+// En cada raíl se combinan un recorrido exterior y otro interior.
+const ADVANCED_PATTERNS = [
+  ["infinity", "horizontal"],
+  ["ellipse", "infinity"],
+  ["infinity", "ellipse"],
+];
+
+function shuffle(positions) {
+  for (let index = positions.length - 1; index > 0; index -= 1) {
+    const randomIndex = Math.floor(Math.random() * (index + 1));
+    [positions[index], positions[randomIndex]] = [
+      positions[randomIndex],
+      positions[index],
+    ];
+  }
+  return positions;
+}
+
 export class TargetManager extends THREE.Group {
   constructor(levels, materials, collisionSystem, options = {}) {
     super();
@@ -23,6 +41,9 @@ export class TargetManager extends THREE.Group {
     this.mediumSizeMultiplier = options.mediumSizeMultiplier ?? 0.85;
     this.hardSizeMultiplier = options.hardSizeMultiplier ?? 0.7;
     this.movementRange = options.movementRange ?? 0.9;
+    this.hardOuterRange = options.hardOuterRange ?? 1.75;
+    this.hardInnerRange = options.hardInnerRange ?? 2.1;
+    this.verticalRange = options.verticalRange ?? 1;
     this.baseMovementSpeed = options.baseMovementSpeed ?? 0.7;
     this.movementSpeedPerRound = options.movementSpeedPerRound ?? 0.1;
     this.round = 0;
@@ -36,8 +57,11 @@ export class TargetManager extends THREE.Group {
     }
 
     this.round += 1;
-    const positions = this.createAvailablePositions();
     const hardRound = this.round >= this.hardDifficultyRound;
+    const positions =
+      hardRound && this.round >= this.movingTargetsStartRound
+        ? this.createAdvancedPositions()
+        : this.createAvailablePositions();
     let sizeMultiplier = 1;
     if (this.round >= 4) {
       sizeMultiplier = this.mediumSizeMultiplier;
@@ -46,7 +70,6 @@ export class TargetManager extends THREE.Group {
       sizeMultiplier = this.hardSizeMultiplier;
     }
 
-    const movingFrequency = hardRound ? 2 : 3;
     let targetCount = this.initialTargetCount + this.round - 1;
     if (this.round >= 5) {
       targetCount += 1;
@@ -61,19 +84,15 @@ export class TargetManager extends THREE.Group {
       targetCount,
     );
 
-    //obtener posiciones para las siguintes dianas
     for (let index = 0; index < targetCount; index += 1) {
       const position = positions[index];
-      //creamos un objeto target por cada posicoin elegida
+      const size = this.sizes[index % this.sizes.length] * sizeMultiplier;
       const target = new Target({
         ...position,
-        size: this.sizes[index % this.sizes.length] * sizeMultiplier, //modficiar el tamaño de las dianas 
+        size,
         points: this.pointsPerHit,
         materials: this.materials,
-        isMoving:
-          this.round >= this.movingTargetsStartRound &&
-          index % movingFrequency === 0, //para que se mueve teine que ser divisble el índice por la frecuencia (ej 1 de acada 2)
-        movementRange: this.movementRange,
+        verticalRange: this.verticalRange,
         movementSpeed:
           this.baseMovementSpeed +
           (this.round - 1) * this.movementSpeedPerRound,
@@ -90,7 +109,7 @@ export class TargetManager extends THREE.Group {
     this.onRoundChange(this.round, targetCount);
   }
 
-  //por cada barar de madera se crean 4 posiciones
+  // Cuatro huecos por raíl. Al principio solo se practica el movimiento lateral.
   createAvailablePositions() {
     const positions = [];
     const slots = [-7.5, -2.5, 2.5, 7.5];
@@ -101,15 +120,48 @@ export class TargetManager extends THREE.Group {
       });
     });
 
-    for (let index = positions.length - 1; index > 0; index -= 1) {
-      const randomIndex = Math.floor(Math.random() * (index + 1));
-      [positions[index], positions[randomIndex]] = [
-        positions[randomIndex],
-        positions[index],
-      ];
+    shuffle(positions);
+    if (this.round >= this.movingTargetsStartRound) {
+      for (let index = 0; index < positions.length; index += 3) {
+        positions[index].movementPattern = "horizontal";
+        positions[index].movementRange = this.movementRange;
+      }
     }
-
     return positions;
+  }
+
+  createAdvancedPositions() {
+    const moving = [];
+    const fixed = [];
+    this.levels.forEach((level, index) => {
+      // Una móvil por mitad, con el infinito más cercano en un extremo despejado.
+      const side = Math.random() < 0.5 ? -1 : 1;
+      const outer = side * 6.3;
+      const inner = -side * 2.25;
+      // Los raíles de ShootingRange tienen un grosor de 0.28.
+      const row = { railTop: level.height + 0.14, z: level.z + 0.22 };
+      const [outerPattern, innerPattern] =
+        ADVANCED_PATTERNS[index % ADVANCED_PATTERNS.length];
+      moving.push(
+        {
+          ...row,
+          x: outer,
+          movementPattern: outerPattern,
+          movementRange: this.hardOuterRange,
+        },
+        {
+          ...row,
+          x: inner,
+          movementPattern: innerPattern,
+          movementRange: this.hardInnerRange,
+        },
+      );
+      fixed.push({ ...row, x: -outer }, { ...row, x: -inner });
+    });
+
+    // Intercalar los huecos conserva la proporción de una móvil de cada dos.
+    shuffle(fixed);
+    return moving.flatMap((position, index) => [position, fixed[index]]);
   }
 
   //actualiza las dianas activas
@@ -162,8 +214,9 @@ export class TargetManager extends THREE.Group {
     this.targets.length = 0;
   }
 
-  reset() {
+  reset(firstRound = 1) {
     this.clearTargets();
-    this.round = 0;
+    // startNextRound incrementa el contador antes de crear las dianas.
+    this.round = firstRound - 1;
   }
 }

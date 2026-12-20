@@ -94,6 +94,7 @@ export class Game {
     this.gameState = new GameState();
     this.hud = new HUD(this.container, this.gameState, {
       onStart: this.startGame,
+      quickStartRound: GAME_CONFIG.targets.hardDifficultyRound,
     });
     this.audioManager = new AudioManager(GAME_CONFIG.audio);
 
@@ -136,9 +137,9 @@ export class Game {
     this.scene.updateMatrixWorld(true);
   }
 
-  startGame() {
+  startGame(firstRound = 1) {
     this.collisionSystem.clearProjectiles();
-    this.targetManager.reset();
+    this.targetManager.reset(firstRound);
     this.inputManager.reset();
     this.player.reset();
     this.weapon.reset();

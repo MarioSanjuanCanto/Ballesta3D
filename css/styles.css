@@ -137,6 +137,14 @@ noscript {
   line-height: 1.7;
 }
 
+.hud__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 0.65rem;
+}
+
 .hud__button {
   padding: 0.75rem 1.25rem;
   border: 2px solid #ffd36d;
@@ -149,6 +157,12 @@ noscript {
   cursor: pointer;
 }
 
+.hud__button--quick {
+  padding: 0.5rem 0.85rem;
+  background: #59351d;
+  font-size: 0.9rem;
+}
+
 .hud__button:hover,
 .hud__button:focus-visible {
   background: #bd5140;
@@ -157,6 +171,29 @@ noscript {
 }
 
 @media (max-width: 640px) {
+  .hud__score,
+  .hud__round {
+    top: 0.75rem;
+    padding: 0.45rem 0.6rem;
+    font-size: 0.85rem;
+  }
+
+  .hud__score {
+    left: 0.75rem;
+  }
+
+  .hud__round {
+    left: auto;
+    right: 0.75rem;
+    translate: none;
+  }
+
+  .hud__score strong,
+  .hud__round strong {
+    margin-left: 0.25rem;
+    font-size: 1.1rem;
+  }
+
   .hud__panel {
     padding: 5.25rem 1.3rem 2rem;
   }

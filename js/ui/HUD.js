@@ -1,5 +1,6 @@
 export class HUD {
   constructor(container, gameState, options = {}) {
+    const quickStartRound = options.quickStartRound ?? 7;
     this.gameState = gameState;
     this.onStart = options.onStart ?? (() => {});
     this.root = document.createElement("section");
@@ -19,7 +20,10 @@ export class HUD {
             <li><strong>Clic izquierdo</strong> para cargar y disparar.</li>
             <li><strong>Clic derecho</strong> para acercar la vista.</li>
           </ul>
-          <button class="hud__button" type="button">INICIAR PARTIDA</button>
+          <div class="hud__actions">
+            <button class="hud__button" type="button">INICIAR PARTIDA</button>
+            <button class="hud__button hud__button--quick" type="button">Ir a la ronda ${quickStartRound}</button>
+          </div>
         </div>
       </div>
     `;
@@ -32,7 +36,10 @@ export class HUD {
     this.messageElement = this.root.querySelector(".hud__message");
     this.instructionsElement = this.root.querySelector(".hud__instructions");
     this.buttonElement = this.root.querySelector(".hud__button");
+    this.quickButton = this.root.querySelector(".hud__button--quick");
     this.handleStart = () => this.onStart();
+    this.handleQuickStart = () => this.onStart(quickStartRound);
+    this.quickButton.addEventListener("click", this.handleQuickStart);
     this.buttonElement.addEventListener("click", this.handleStart);
     this.unsubscribe = gameState.onScoreChange((score) => {
       this.scoreElement.textContent = String(score);
@@ -74,6 +81,7 @@ export class HUD {
     this.unsubscribeRound?.();
     this.unsubscribeStatus?.();
     this.buttonElement.removeEventListener("click", this.handleStart);
+    this.quickButton.removeEventListener("click", this.handleQuickStart);
     this.root.remove();
   }
 }
