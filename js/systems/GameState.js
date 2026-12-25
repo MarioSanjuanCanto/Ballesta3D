@@ -3,6 +3,8 @@ export class GameState {
     this.score = 0;
     this.round = 0;
     this.status = "ready";
+    this.maxRounds = 10;
+    this.courtyard = false;
     this.scoreListeners = new Set();
     this.roundListeners = new Set();
     this.statusListeners = new Set();
@@ -10,7 +12,9 @@ export class GameState {
 
   // Este script es para actualizar variables del estado del juego
 
-  startGame() {
+  startGame(maxRounds = 10, courtyard = false) {
+    this.maxRounds = maxRounds;
+    this.courtyard = courtyard;
     this.score = 0;
     this.round = 0;
     this.scoreListeners.forEach((listener) => listener(this.score, 0));

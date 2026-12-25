@@ -11,6 +11,7 @@ import { InputManager } from "./systems/InputManager.js";
 import { TargetManager } from "./systems/TargetManager.js";
 import { HUD } from "./ui/HUD.js";
 import { Cabin } from "./world/Cabin.js";
+import { Courtyard } from "./world/Courtyard.js";
 import { Lighting } from "./world/Lighting.js";
 import { ShootingRange } from "./world/ShootingRange.js";
 
@@ -64,13 +65,29 @@ export class Game {
 
   createWorld() {
     this.scene.background = new THREE.Color(GAME_CONFIG.backgroundColor);
-    this.scene.fog = new THREE.Fog(GAME_CONFIG.backgroundColor, 48, 105);
 
-    this.scene.add(new Lighting());
-    this.scene.add(new Cabin(GAME_CONFIG.world.cabin));
+    this.daylight = new Lighting();
+    this.cabin = new Cabin(GAME_CONFIG.world.cabin);
+    this.scene.add(this.daylight, this.cabin);
 
     this.shootingRange = new ShootingRange(GAME_CONFIG.world.shootingRange);
-    this.scene.add(this.shootingRange);
+    this.courtyard = new Courtyard(
+      this.cabin.depth,
+      this.shootingRange.railMaterial.map,
+    );
+    this.scene.add(this.shootingRange, this.courtyard);
+    this.setNight(false);
+  }
+
+  setNight(night) {
+    this.daylight.visible = !night;
+    this.courtyard.lights.visible = night;
+    this.courtyard.sky.visible = night;
+    this.courtyard.panels.forEach((panel) => { panel.visible = night; });
+    this.scene.fog = night
+      ? new THREE.Fog(0x28213e, 21, 65)
+      : new THREE.Fog(GAME_CONFIG.backgroundColor, 48, 105);
+    this.scene.background.set(night ? 0x171731 : GAME_CONFIG.backgroundColor);
   }
 
   createPlayer() {
@@ -94,6 +111,7 @@ export class Game {
     this.gameState = new GameState();
     this.hud = new HUD(this.container, this.gameState, {
       onStart: this.startGame,
+      onMenu: () => this.toggleMenu(),
       quickStartRound: GAME_CONFIG.targets.hardDifficultyRound,
     });
     this.audioManager = new AudioManager(GAME_CONFIG.audio);
@@ -118,33 +136,57 @@ export class Game {
         this.gameState.addScore(points);
       },
     });
-    this.collisionSystem.registerStaticWalls(
-      this.shootingRange.getCollisionWalls(),
-    );
+    this.collisionSystem.registerStaticWalls([
+      ...this.shootingRange.getCollisionWalls(),
+      ...this.courtyard.getCollisionWalls(),
+      ...this.cabin.getBackWalls(),
+    ]);
 
-    this.targetManager = new TargetManager(
-      this.shootingRange.getTargetLevels(),
-      this.shootingRange.getTargetMaterials(),
-      this.collisionSystem,
-      {
-        ...GAME_CONFIG.targets,
-        pointsPerHit: GAME_CONFIG.weapon.pointsPerHit,
-        onRoundChange: (round) => this.gameState.setRound(round),
-        onGameComplete: this.finishGame,
-      },
+    const materials = this.shootingRange.getTargetMaterials();
+    const callbacks = {
+      pointsPerHit: GAME_CONFIG.weapon.pointsPerHit,
+      onRoundChange: (round) => this.gameState.setRound(round),
+      onGameComplete: this.finishGame,
+    };
+    this.canyonTargets = new TargetManager(
+      this.shootingRange.getTargetLevels(), materials, this.collisionSystem,
+      { ...GAME_CONFIG.targets, ...callbacks },
     );
-    this.shootingRange.add(this.targetManager);
+    this.courtyardTargets = new TargetManager(
+      [], materials, this.collisionSystem,
+      { rounds: this.courtyard.getRounds(), ...callbacks },
+    );
+    this.shootingRange.add(this.canyonTargets);
+    this.courtyard.add(this.courtyardTargets);
+    this.targetManager = this.canyonTargets;
     this.scene.updateMatrixWorld(true);
   }
 
-  startGame(firstRound = 1) {
+  startGame(firstRound = 1, courtyard = false) {
     this.collisionSystem.clearProjectiles();
+    const nextManager = courtyard ? this.courtyardTargets : this.canyonTargets;
+    if (this.targetManager !== nextManager) {
+      this.targetManager.clearTargets();
+      this.targetManager = nextManager;
+    }
     this.targetManager.reset(firstRound);
+    this.courtyard.reset();
+    this.setNight(courtyard);
+    this.collisionSystem.setObstacles(courtyard ? this.courtyard.panels : []);
     this.inputManager.reset();
-    this.player.reset();
+    this.player.reset(courtyard);
     this.weapon.reset();
-    this.gameState.startGame();
+    this.gameState.startGame(this.targetManager.maximumTargetRound, courtyard);
     this.targetManager.startNextRound();
+  }
+
+  toggleMenu() {
+    this.inputManager.reset();
+    if (this.gameState.isPlaying()) {
+      this.gameState.setStatus("paused");
+    } else if (this.gameState.status === "paused") {
+      this.gameState.setStatus("playing");
+    }
   }
 
   finishGame() {
@@ -168,6 +210,10 @@ export class Game {
 
     if (this.gameState.isPlaying()) {
       this.player.update(deltaTime);
+      this.hud.updateView(Math.cos(this.player.yaw) < 0);
+      if (this.gameState.courtyard) {
+        this.courtyard.update(deltaTime, this.gameState.round);
+      }
       this.targetManager.update(deltaTime);
       this.weapon.update(deltaTime, this.inputManager.isChargingShot());
 
@@ -210,7 +256,9 @@ export class Game {
   dispose() {
     window.removeEventListener("resize", this.handleResize);
     this.inputManager.dispose();
+    this.targetManager.clearTargets();
     this.collisionSystem.dispose();
+    this.courtyard.haloMap.dispose();
     this.audioManager.dispose();
     this.hud.dispose();
 
@@ -220,7 +268,10 @@ export class Game {
     }
 
     this.scene.traverse((object) => {
-      if (!object.isMesh) {
+      if (object.isInstancedMesh) {
+        object.dispose();
+      }
+      if (!object.isMesh && !object.isSprite && !object.isPoints) {
         return;
       }
 

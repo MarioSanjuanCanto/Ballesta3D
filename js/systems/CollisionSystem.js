@@ -9,9 +9,11 @@ export class CollisionSystem {
     this.world = new OIMO.World(2, new OIMO.Vec3(0, -9.8, 0));
     this.projectiles = [];
     this.staticBodies = [];
+    this.obstacles = new Map();
     this.targetBodies = new Map();
     this.bodiesByTarget = new Map();
     this.velocity = new THREE.Vector3();
+    this.position = new THREE.Vector3();
   }
 
 
@@ -28,6 +30,22 @@ export class CollisionSystem {
       });
       this.staticBodies.push(body);
     });
+  }
+
+  // Las compuertas del patio tienen el mismo centro y volumen que su marco.
+  setObstacles(panels) {
+    this.obstacles.forEach((panel, body) => this.world.removeRigidBody(body));
+    this.obstacles.clear();
+    for (const panel of panels) {
+      const { x, y, z } = panel.userData.size;
+      const body = this.createBody({
+        position: panel.getWorldPosition(new THREE.Vector3()),
+        orientation: panel.getWorldQuaternion(new THREE.Quaternion()),
+        type: OIMO.RigidBodyType.KINEMATIC,
+        geometry: new OIMO.OBoxGeometry(new OIMO.Vec3(x / 2, y / 2, z / 2)),
+      });
+      this.obstacles.set(body, panel);
+    }
   }
 
   //Asingarle un collider (cilindro) a cada diana
@@ -106,7 +124,19 @@ export class CollisionSystem {
   //core del sistema de físicas que actualiza todo y comprueba colisiones
   update(deltaTime) {
     this.syncMovingTargets();
+    this.obstacles.forEach((panel, body) => {
+      const { x, y, z } = panel.getWorldPosition(this.position);
+      body.setPosition(new OIMO.Vec3(x, y, z));
+    });
 
+    // Pasos cortos para detectar también el contacto con un panel entre fotogramas.
+    const steps = this.projectiles.length ? Math.max(1, Math.ceil(deltaTime * 90)) : 1;
+    for (let step = 0; step < steps; step += 1) {
+      this.step(deltaTime / steps);
+    }
+  }
+
+  step(deltaTime) {
     // Guardar la dirección anterior al impacto. La respuesta de la física
     // puede invertir la velocidad al resolver la colisión con la diana.
     this.projectiles.forEach((entry) => {
@@ -154,8 +184,7 @@ export class CollisionSystem {
 
       //mover el collider junto a la diana
       target.updateWorldMatrix(true, true);
-      const position = new THREE.Vector3();
-      target.getWorldPosition(position);
+      const position = target.getWorldPosition(this.position);
       body.setPosition(new OIMO.Vec3(position.x, position.y, position.z));
     });
   }
@@ -234,11 +263,16 @@ export class CollisionSystem {
 
     while (contactLink) {
       const contact = contactLink.getContact();
-      if (
-        this.staticBodies.includes(contactLink.getOther()) &&
-        contact?.isTouching()
-      ) {
-        return true;
+      if (contact?.isTouching()) {
+        const other = contactLink.getOther();
+        const panel = this.obstacles.get(other);
+        if (panel) {
+          panel.userData.onBlock();
+          return true;
+        }
+        if (this.staticBodies.includes(other)) {
+          return true;
+        }
       }
 
       contactLink = contactLink.getNext();
@@ -273,6 +307,7 @@ export class CollisionSystem {
   //borrar cuerpos físicos al cerar el juego
   dispose() {
     this.clearProjectiles();
+    this.setObstacles([]);
     this.targetBodies.forEach((_target, body) => {
       this.world.removeRigidBody(body);
     });

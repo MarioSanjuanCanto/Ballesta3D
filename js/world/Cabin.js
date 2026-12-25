@@ -30,7 +30,8 @@ export class Cabin extends THREE.Group {
     this.createFloor();
     this.createWalls();
     this.createRoof();
-    this.createWindowFrame();
+    this.createWindowWall("Front", 0);
+    this.createWindowWall("Back", this.depth);
   }
 
   //SimplEmente he definido este método par crear boxes y para cada parte de la cabina lo llamo con diferentes parámetros
@@ -58,14 +59,6 @@ export class Cabin extends THREE.Group {
     const halfWidth = this.width / 2;
     const halfHeight = this.height / 2;
     const halfDepth = this.depth / 2;
-    const sideWidth = (this.width - this.windowWidth) / 2;
-    const windowHeight = this.windowTop - this.windowBottom;
-
-    this.createBox(
-      "CabinBackWall",
-      { x: this.width, y: this.height, z: WALL_THICKNESS },
-      { x: 0, y: halfHeight, z: this.depth },
-    );
     this.createBox(
       "CabinLeftWall",
       { x: WALL_THICKNESS, y: this.height, z: this.depth },
@@ -76,35 +69,50 @@ export class Cabin extends THREE.Group {
       { x: WALL_THICKNESS, y: this.height, z: this.depth },
       { x: halfWidth, y: halfHeight, z: halfDepth },
     );
+  }
+
+  createWindowWall(side, z) {
+    const sideWidth = (this.width - this.windowWidth) / 2;
+    const windowHeight = this.windowTop - this.windowBottom;
 
     this.createBox(
-      "CabinFrontLowerWall",
+      `Cabin${side}LowerWall`,
       { x: this.width, y: this.windowBottom, z: WALL_THICKNESS },
-      { x: 0, y: this.windowBottom / 2, z: 0 },
+      { x: 0, y: this.windowBottom / 2, z },
     );
     this.createBox(
-      "CabinFrontUpperWall",
+      `Cabin${side}UpperWall`,
       { x: this.width, y: this.height - this.windowTop, z: WALL_THICKNESS },
-      { x: 0, y: this.windowTop + (this.height - this.windowTop) / 2, z: 0 },
+      { x: 0, y: this.windowTop + (this.height - this.windowTop) / 2, z },
     );
     this.createBox(
-      "CabinFrontLeftWall",
+      `Cabin${side}LeftWall`,
       { x: sideWidth, y: windowHeight, z: WALL_THICKNESS },
       {
         x: -(this.windowWidth / 2 + sideWidth / 2),
         y: this.windowBottom + windowHeight / 2,
-        z: 0,
+        z,
       },
     );
     this.createBox(
-      "CabinFrontRightWall",
+      `Cabin${side}RightWall`,
       { x: sideWidth, y: windowHeight, z: WALL_THICKNESS },
       {
         x: this.windowWidth / 2 + sideWidth / 2,
         y: this.windowBottom + windowHeight / 2,
-        z: 0,
+        z,
       },
     );
+    this.createWindowFrame(z + (z === 0 ? -0.02 : 0.02));
+  }
+
+  getBackWalls() {
+    return this.children
+      .filter((mesh) => mesh.name.startsWith("CabinBack"))
+      .map((mesh) => {
+        const { width, height, depth } = mesh.geometry.parameters;
+        return { position: mesh.position, size: { x: width, y: height, z: depth } };
+      });
   }
 
   createRoof() {
@@ -119,7 +127,7 @@ export class Cabin extends THREE.Group {
     );
   }
 
-  createWindowFrame() {
+  createWindowFrame(z) {
     const windowHeight = this.windowTop - this.windowBottom;
     const centerY = this.windowBottom + windowHeight / 2;
     const frameDepth = WALL_THICKNESS + 0.08;
@@ -127,25 +135,25 @@ export class Cabin extends THREE.Group {
     this.createBox(
       "WindowLeftFrame",
       { x: FRAME_THICKNESS, y: windowHeight, z: frameDepth },
-      { x: -this.windowWidth / 2, y: centerY, z: -0.02 },
+      { x: -this.windowWidth / 2, y: centerY, z },
       this.frameMaterial,
     );
     this.createBox(
       "WindowRightFrame",
       { x: FRAME_THICKNESS, y: windowHeight, z: frameDepth },
-      { x: this.windowWidth / 2, y: centerY, z: -0.02 },
+      { x: this.windowWidth / 2, y: centerY, z },
       this.frameMaterial,
     );
     this.createBox(
       "WindowLowerFrame",
       { x: this.windowWidth, y: FRAME_THICKNESS, z: frameDepth },
-      { x: 0, y: this.windowBottom, z: -0.02 },
+      { x: 0, y: this.windowBottom, z },
       this.frameMaterial,
     );
     this.createBox(
       "WindowUpperFrame",
       { x: this.windowWidth, y: FRAME_THICKNESS, z: frameDepth },
-      { x: 0, y: this.windowTop, z: -0.02 },
+      { x: 0, y: this.windowTop, z },
       this.frameMaterial,
     );
   }

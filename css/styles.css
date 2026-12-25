@@ -95,6 +95,7 @@ noscript {
   inset: 0;
   display: grid;
   place-items: center;
+  overflow: auto;
   padding: 1rem;
   background: rgb(18 13 10 / 58%);
   pointer-events: auto;
@@ -203,7 +204,7 @@ noscript {
   }
 
   .hud__message {
-    margin-bottom: 0.8rem;
+    margin: 0.6rem 0.7rem 0.8rem;
     font-size: 0.9rem;
   }
 
@@ -211,5 +212,91 @@ noscript {
     margin-bottom: 0.8rem;
     font-size: 0.8rem;
     line-height: 1.4;
+  }
+}
+
+.hud__button--night {
+  padding: 0.5rem 0.85rem;
+  background: #193753;
+  font-size: 0.9rem;
+}
+
+.hud__button--night::before {
+  content: "☾";
+  margin-right: 0.35rem;
+  color: #ffda83;
+}
+
+.hud__button--night:hover,
+.hud__button--night:focus-visible {
+  background: #285677;
+}
+
+.hud__button--resume {
+  margin-bottom: 0.75rem;
+}
+
+.hud__menu,
+.hud__hint {
+  position: absolute;
+  padding: 0.7rem 0.9rem;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  background: rgb(66 39 23 / 88%);
+  border: 2px solid #8d633b;
+  border-radius: 0.35rem;
+}
+
+.hud__menu {
+  top: 1.25rem;
+  right: 1.25rem;
+  pointer-events: auto;
+  cursor: pointer;
+}
+
+.hud__menu:hover,
+.hud__menu:focus-visible {
+  outline: 2px solid #ffd36d;
+}
+
+.hud__hint {
+  bottom: 1.35rem;
+  left: 50%;
+  translate: -50% 0;
+  width: max-content;
+  max-width: 90%;
+  font-size: 0.9rem;
+  text-align: center;
+}
+
+.hud kbd {
+  padding: 0.08em 0.32em;
+  border: 1px solid #ffda8380;
+  border-radius: 0.25em;
+  font: inherit;
+  color: #ffda83;
+}
+
+.hud--night :is(.hud__score, .hud__round, .hud__menu, .hud__hint) {
+  background: rgb(11 22 41 / 86%);
+  border-color: #966e43;
+}
+
+.hud--night .hud__round::before {
+  content: "PATIO · ";
+  color: #ffda83;
+}
+
+@media (max-width: 640px) {
+  .hud__menu {
+    top: 4rem;
+    right: 0.75rem;
+    padding: 0.35rem 0.65rem;
+    font-size: 0.8rem;
+  }
+
+  .hud__actions {
+    gap: 0.35rem;
   }
 }

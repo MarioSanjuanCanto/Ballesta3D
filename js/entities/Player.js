@@ -37,9 +37,13 @@ export class Player {
   }
 
   //devoler la caámara a su posicion orignal
-  reset() {
+  reset(rearView = false) {
     this.camera.position.copy(this.initialPosition);
     this.camera.quaternion.copy(this.initialQuaternion);
+    if (rearView) {
+      this.camera.position.z = this.bounds.minZ + (this.bounds.maxZ - this.bounds.minZ) * 0.3;
+      this.camera.rotation.set(0, Math.PI, 0, "YXZ");
+    }
     this.camera.rotation.order = "YXZ";
 
     const rotation = new THREE.Euler().setFromQuaternion(

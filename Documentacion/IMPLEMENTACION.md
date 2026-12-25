@@ -3,7 +3,7 @@
 ## Escena y elementos visuales
 
 - **Escena 3D:** `THREE.Scene`, cámara en perspectiva y `WebGLRenderer`.
-- **Cabina:** `THREE.Group` formado por suelo, paredes, techo y marco de ventana con geometrías `BoxGeometry`.
+- La cabina tiene dos ventanas con marcos de madera. La delantera da al cañón y la trasera al patio.
 - **Barranco:** bloques `BoxGeometry` colocados a ambos lados para dejar libre el hueco central.
 - **Río y cascada:** planos `PlaneGeometry` con material iluminado y la textura `water.jpg`.
 - **Carga del agua:** `TextureLoader` carga la imagen mediante una ruta creada con `new URL(..., import.meta.url)` desde `config.js`.
@@ -17,6 +17,24 @@
 - **Discos de las dianas:** varios `CylinderGeometry` muy finos y superpuestos para formar anillos de distintos tamaños y colores.
 - **Estandartes:** tela creada manualmente con `BufferGeometry`; el emblema es un círculo independiente.
 - **Nombres y sombras:** los nodos tienen nombres y se recorren con `traverse()` para configurar sus sombras.
+
+## Patio nocturno
+
+El botón `Patio nocturno` inicia un reto independiente detrás de la cabaña. La cámara gira 180° hacia la ventana trasera. Con `M` se pausa o reanuda la partida. El menú permite empezar otra en cualquiera de los dos campos, con la puntuación a cero.
+
+`Courtyard` es un grupo de la misma escena, situado en la pared trasera y girado π radianes. Así se pueden reutilizar las dianas, los controles y las físicas del cañón. Los pinos se dibujan mediante `InstancedMesh`. La luna, las estrellas y el cielo degradado pertenecen al patio.
+
+Al elegir el patio, `Game.setNight` desactiva la iluminación diurna. El patio combina una luz hemisférica, una direccional azulada con sombras y cuatro luces puntuales cálidas en los faroles. Al volver al cañón se recuperan la luz y la niebla originales.
+
+Los paneles de cristal permiten ver las dianas, pero bloquean el paso. Los dos laterales oscilan con fases distintas y la compuerta central sube y baja. El jugador debe desplazarse por la cabina con `A` y `D` y esperar a que haya un hueco. Cada panel tiene una caja cinemática de Oimo que sigue su posición mundial. Al bloquear un impacto, el cristal destella en ámbar y la puntuación se mantiene.
+
+| Ronda del patio | Dianas | Obstáculos |
+| --- | --- | --- |
+| 1 | Tres fijas | Movimiento inicial |
+| 2 | Tres con desplazamiento lateral | Mayor velocidad |
+| 3 | Dos con recorrido elíptico y una en forma de infinito | Velocidad máxima |
+
+Cada acierto suma 100 puntos. Al completar las nueve dianas se muestra el resultado de 900 puntos. Una partida nueva elimina los proyectiles y las dianas anteriores y reinicia los paneles.
 
 ## Estilo visual e iluminación
 
@@ -46,12 +64,12 @@
 - **Unión física-visual:** Oimo mueve una cápsula invisible y, en cada fotograma, su posición y orientación se copian al `THREE.Group` visible de la flecha.
 - **Colisión con dianas:** cuerpos estáticos para las dianas fijas y cinemáticos para las móviles.
 - **Puntuación:** cualquier impacto válido sobre una diana concede siempre `100` puntos, independientemente del anillo alcanzado.
-- **Colisión con el escenario:** cuatro cajas físicas invisibles y grandes representan la pared izquierda, la derecha, el suelo y el fondo.
+- Los límites de ambos campos y las paredes que rodean la ventana trasera se representan con cajas estáticas. Cuando hay proyectiles en vuelo, el motor usa subpasos de hasta 1/90 de segundo para detectar los contactos.
 - **Decoración sin colisión:** árboles y raíles siguen siendo visibles, pero no crean cuerpos físicos individuales.
 - **Impacto con el escenario:** al detectar contacto con una caja física mediante `isTouching()`, la flecha y su cuerpo físico se eliminan.
 - **Impacto:** los contactos de Oimo eliminan la flecha y la diana y suman puntos.
 
-## Dianas y rondas
+## Dianas y rondas del cañón
 
 - **Creación de dianas:** `TargetManager` instancia objetos reutilizables de la clase `Target`.
 - Las primeras seis rondas reparten las dianas al azar entre los tres raíles. En las cuatro últimas, cada raíl reserva una zona de movimiento a cada lado. El lado del recorrido exterior se elige al azar y se mezclan las posiciones fijas.
@@ -65,9 +83,9 @@
 ## Interfaz y organización
 
 - **HUD:** elementos HTML y CSS para mostrar los puntos, la ronda y la mirilla.
-- La pantalla inicial resume los controles. `INICIAR PARTIDA` comienza en la ronda 1. El botón `Ir a la ronda 7` permite probar las cuatro rondas finales desde cero puntos, tanto al inicio como al terminar una partida.
-- **Estados:** `GameState` distingue entre `ready`, `playing` y `finished`; el juego solo actualiza controles, dianas y físicas mientras está en `playing`.
-- **Fin de partida:** al completar la ronda 10 el HUD muestra la puntuación final y el botón `JUGAR DE NUEVO`.
+- La pantalla inicial resume los controles. `INICIAR PARTIDA` comienza en la ronda 1. Los accesos `Ir a la ronda 7` y `Patio nocturno` también están disponibles en la pausa y al terminar.
+- `GameState` distingue entre `ready`, `playing`, `paused` y `finished`. En ambos campos el juego solo actualiza controles, dianas y físicas mientras está en `playing`.
+- Al completar la última ronda de cada campo, el HUD muestra la puntuación final y permite volver a jugar o cambiar de campo.
 - **Reinicio:** se ponen a cero puntuación y ronda, se eliminan dianas y flechas anteriores y se restauran arma, cámara y controles.
 - **Gestor de audio:** `AudioManager` carga los MP3 mediante `HTMLAudioElement` y rutas creadas con `new URL(..., import.meta.url)`.
 - **Precarga:** cada sonido utiliza `preload: "auto"` para estar preparado antes de reproducirse.

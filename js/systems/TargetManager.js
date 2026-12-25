@@ -34,7 +34,8 @@ export class TargetManager extends THREE.Group {
     this.onGameComplete = options.onGameComplete ?? (() => {});
     this.initialTargetCount = options.initialTargetCount ?? 2;
     this.maximumTargetCount = options.maximumTargetCount ?? 12;
-    this.maximumTargetRound = options.maximumTargetRound ?? 10;
+    this.rounds = options.rounds;
+    this.maximumTargetRound = this.rounds?.length ?? options.maximumTargetRound ?? 10;
     this.sizes = options.sizes ?? [0.7, 0.85, 1, 1.15];
     this.movingTargetsStartRound = options.movingTargetsStartRound ?? 2;
     this.hardDifficultyRound = options.hardDifficultyRound ?? 7;
@@ -57,6 +58,28 @@ export class TargetManager extends THREE.Group {
     }
 
     this.round += 1;
+    const targets = this.rounds
+      ? this.rounds[this.round - 1]
+      : this.createCanyonRound();
+
+    for (const [index, options] of targets.entries()) {
+      const target = new Target({
+        points: this.pointsPerHit,
+        materials: this.materials,
+        ...options,
+      });
+
+      target.name = `Round${this.round}Target${index + 1}`;
+      this.targets.push(target);
+      this.add(target);
+      target.updateWorldMatrix(true, true);
+      this.collisionSystem.registerTarget(target);
+    }
+
+    this.onRoundChange(this.round, targets.length);
+  }
+
+  createCanyonRound() {
     const hardRound = this.round >= this.hardDifficultyRound;
     const positions =
       hardRound && this.round >= this.movingTargetsStartRound
@@ -84,29 +107,14 @@ export class TargetManager extends THREE.Group {
       targetCount,
     );
 
-    for (let index = 0; index < targetCount; index += 1) {
-      const position = positions[index];
-      const size = this.sizes[index % this.sizes.length] * sizeMultiplier;
-      const target = new Target({
-        ...position,
-        size,
-        points: this.pointsPerHit,
-        materials: this.materials,
-        verticalRange: this.verticalRange,
-        movementSpeed:
-          this.baseMovementSpeed +
-          (this.round - 1) * this.movementSpeedPerRound,
-        movementPhase: index,
-      });
-
-      target.name = `Round${this.round}Target${index + 1}`;
-      this.targets.push(target);
-      this.add(target);
-      target.updateWorldMatrix(true, true);
-      this.collisionSystem.registerTarget(target);
-    }
-
-    this.onRoundChange(this.round, targetCount);
+    return positions.slice(0, targetCount).map((position, index) => ({
+      ...position,
+      size: this.sizes[index % this.sizes.length] * sizeMultiplier,
+      verticalRange: this.verticalRange,
+      movementSpeed:
+        this.baseMovementSpeed + (this.round - 1) * this.movementSpeedPerRound,
+      movementPhase: index,
+    }));
   }
 
   // Cuatro huecos por raíl. Al principio solo se practica el movimiento lateral.
